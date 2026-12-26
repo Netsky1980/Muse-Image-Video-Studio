@@ -1,0 +1,31 @@
+{
+  "name": "dsh-muse-image-video-studio",
+  "version": "1.7.1",
+  "description": "DeepSeek Harness tools for Muse Image 2 and Muse Video 2 production orchestration.",
+  "type": "module",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.4"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.0.0-rc.12",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.4",
+    "@deepseek-ai/schemastery": "3.18.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "project_id": "FASHION_IP_001",
+  "character_id": "CN-F-001",
+  "shots": [
+    {
+      "shot_id": "SHOT-001",
+      "first_frame": "media/shot001_first_frame.png",
+      "reference_images": ["media/character_face_reference.png"],
+      "video_prompt": "The adult woman from @Image1 takes two calm steps toward the camera, then turns her head slightly toward the window. Maintain her identity, outfit, hairstyle and the environment. Slow stable dolly-in; natural cloth and hair movement; soft indoor ambience.",
+      "duration": 8,
+      "ratio": "9:16",
+      "purpose": "fashion"
+    },
+    {
+      "shot_id": "SHOT-002",
+      "first_frame": "media/shot002_first_frame.png",
+      "video_prompt": "The same woman from @Image1 lifts her right hand to adjust her hair, then lowers it naturally. Keep facial identity and clothing unchanged. Medium shot, gentle lateral camera movement.",
+      "duration": 8,
+      "ratio": "9:16",
+      "purpose": "fashion"
+    }
+  ]
+}

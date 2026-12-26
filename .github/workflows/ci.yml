@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check
+        shell: bash
+        run: node --check plugin/index.js
+      - name: Run all tests (Node + Python)
+        shell: bash
+        run: bash scripts/test_all.sh
+      - name: Verify release checksums
+        shell: bash
+        run: python scripts/build_release.py --verify
+
+  release-sync:
+    name: Verify release artifacts match source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Rebuild artifacts
+        run: python scripts/build_release.py
+      - name: Check Git tree is clean
+        run: git diff --exit-code release/

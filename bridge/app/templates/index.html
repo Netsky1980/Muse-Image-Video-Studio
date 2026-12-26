@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Muse Image 2 × Muse Video 2 Studio V1.7-B</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><div class="eyebrow">VISUAL PRODUCTION PIPELINE</div><h1>Muse Image 2 × Muse Video 2</h1><p>首帧设计 · 视频生成 · 任务追踪 · 素材归档</p></div>
+    <div class="health" id="health"><span class="dot"></span><span>检查服务中…</span></div>
+  </header>
+  <main>
+    <section class="panel intro">
+      <div><div class="eyebrow">V1.7-B WORKSPACE</div><h2>从静帧到动态镜头</h2><p>可以先用 Muse Image 2 生成首帧，再交给 Muse Video 2；也可以导入已有图片直接图生视频。</p></div>
+      <div class="metrics"><div><strong id="jobCount">0</strong><span>视频任务</span></div><div><strong id="assetCount">0</strong><span>图片资产</span></div><div><strong id="activeCount">0</strong><span>进行中</span></div></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><div><div class="eyebrow">01 · CREATE</div><h2>创建视频生产任务</h2></div><span class="step">IMAGE → VIDEO</span></div>
+      <form id="jobForm">
+        <div class="grid two">
+          <label>视频 Provider
+            <select id="provider"><option value="meta">Meta 官方 Model API · muse-video-2.0</option><option value="seedance">Seedance.nz · zhenzhen-video-muse2</option></select>
+          </label>
+          <label>图片输入方式
+            <select id="imageMode"><option value="generate">先用 Muse Image 2 生成首帧</option><option value="existing">使用已有图片资产</option></select>
+          </label>
+        </div>
+        <div id="imagePromptWrap">
+          <label>Muse Image 2 首帧提示词<textarea id="imagePrompt" rows="4" placeholder="描述首帧中人物、服装、场景、构图、摄影和光线。建议清晰定义人物外观与开场动作。">Photorealistic vertical fashion film opening frame. A clearly adult East Asian woman in an elegant ivory outfit stands in a modern underground parking garage, full-body composition, cinematic cool ambient lighting, realistic skin and fabric details, natural confident pose, 9:16 portrait framing.</textarea></label>
+          <div class="hint">系统将调用 Muse Image 2 生成 720×1280 PNG，然后上传为 Muse Video 2 的首帧参考。</div>
+        </div>
+        <div id="assetPickerWrap" class="hidden">
+          <div class="row-label"><label>已有图片资产</label><span class="hint">选择 1 张作为首帧，也可多选身份/场景参考图</span></div>
+          <div id="assetPicker" class="asset-picker empty">暂时没有图片资产。请先上传或切换到“生成首帧”。</div>
+        </div>
+        <label>视频生成提示词<textarea id="videoPrompt" rows="5" required placeholder="描述视频中发生什么、人物动作、镜头运动、环境声/台词。提示词按镜头写：谁、在哪里、做什么、镜头如何运动。">The woman from @Image1 takes two natural steps toward the camera, gently turns her shoulders and smiles. Her hair and clothing move subtly with the indoor airflow. The camera performs a slow, stable dolly-in from a full-body view to a medium shot. Preserve her facial identity, outfit, body proportions and the parking-garage environment. Soft ambient room tone and subtle footsteps, no music.</textarea></label>
+        <div class="grid three">
+          <label>时长（秒）<select id="duration"><option>4</option><option>5</option><option>6</option><option>8</option><option selected>10</option><option>12</option><option>15</option><option>20</option><option>25</option><option>30</option></select></label>
+          <label>画面比例<select id="ratio"><option value="9:16" selected>9:16 · 竖屏</option><option value="16:9">16:9 · 横屏</option><option value="1:1">1:1 · 方形</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="21:9">21:9 · 超宽</option></select></label>
+          <label>任务用途<select id="purpose"><option value="fashion">时尚展示</option><option value="ip">人物 IP 短视频</option><option value="drama">AI 漫剧镜头</option><option value="product">产品广告</option><option value="other">其他</option></select></label>
+        </div>
+        <div class="grid two">
+          <label>续写上一条视频（可选）<input id="previousVideoId" placeholder="Meta: video_id；留空表示新建视频"></label>
+          <label>Seedance 续写视频 URL（可选）<input id="previousVideoUrl" placeholder="Seedance: 上一条已完成视频的公网 URL"></label>
+        </div>
+        <div class="hint warn">续写模式不重新生成首帧。Meta 续写使用 video_id；Seedance 续写使用上一条视频公网 URL。两套 Provider 的任务 ID 不可互换。</div>
+        <div class="actions"><button type="submit" class="primary" id="submitBtn">创建视频任务</button><button type="button" class="secondary" id="refreshAll">刷新任务状态</button></div>
+        <div id="formMessage" class="message" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><div><div class="eyebrow">02 · ASSETS</div><h2>首帧与参考图片资产</h2></div></div>
+      <div class="upload-line"><input id="assetFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple><button class="secondary" id="uploadAssets">上传图片</button></div>
+      <div id="assetGrid" class="asset-grid"><div class="empty">暂无图片资产</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><div><div class="eyebrow">03 · TASKS</div><h2>视频任务队列</h2></div><span class="hint">Seedance 约 5 秒 / Meta 约 12 秒轮询</span></div>
+      <div id="jobs" class="jobs"><div class="empty">暂无任务</div></div>
+    </section>
+
+    <section class="panel batch">
+      <div class="section-head"><div><div class="eyebrow">04 · BATCH</div><h2>批量镜头任务</h2></div><span class="step">UP TO 20 SHOTS</span></div>
+      <p class="hint">为每条镜头填写独立的 video_prompt。可复用上方已上传的图片资产 ID。批量提交按顺序创建任务；API 侧仍分别计费。</p>
+      <label>批量 JSON<textarea id="batchJson" rows="8">{
+  "provider": "meta",
+  "duration": 8,
+  "ratio": "9:16",
+  "image_mode": "existing",
+  "image_asset_ids": ["替换为你的图片资产ID"],
+  "shots": [
+    {"shot_id": "SHOT-01", "video_prompt": "@Image1 shows the woman entering the frame and pausing beside the window. Slow camera push-in."},
+    {"shot_id": "SHOT-02", "video_prompt": "The same woman turns toward the window and looks outside. Preserve her wardrobe and identity. Gentle lateral camera move."}
+  ]
+}</textarea></label>
+      <button class="secondary" id="submitBatch">提交批量任务</button><div id="batchMessage" class="message"></div>
+    </section>
+  </main>
+  <footer>本地运行 · API Key 仅从环境变量读取 · 真实生成会产生第三方模型费用</footer>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

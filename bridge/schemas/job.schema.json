@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/muse-v17b/job.schema.json",
+  "title": "Muse Image2 × Muse Video2 Job",
+  "type": "object",
+  "required": ["provider", "video_prompt", "duration", "ratio", "image_mode"],
+  "properties": {
+    "provider": {"enum": ["meta", "seedance"]},
+    "image_mode": {"enum": ["generate", "existing"]},
+    "image_prompt": {"type": "string"},
+    "image_asset_ids": {"type": "array", "maxItems": 20, "items": {"type": "string"}},
+    "video_prompt": {"type": "string", "minLength": 1},
+    "duration": {"type": "integer", "minimum": 4, "maximum": 30},
+    "ratio": {"enum": ["16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]},
+    "previous_video_id": {"type": "string"},
+    "previous_video_url": {"type": "string", "format": "uri"},
+    "safety_identifier": {"type": "string", "maxLength": 64},
+    "purpose": {"type": "string"}
+  },
+  "additionalProperties": true
+}
