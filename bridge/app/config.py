@@ -20,8 +20,12 @@ SEEDANCE_API_KEY = os.getenv('SEEDANCE_API_KEY', '')
 
 HOST = os.getenv('MUSE_STUDIO_HOST', '127.0.0.1')
 PORT = int(os.getenv('MUSE_STUDIO_PORT', '8765'))
+AUTH_TOKEN = os.getenv('MUSE_STUDIO_AUTH_TOKEN', '')
+LOOPBACK_HOSTS = {'127.0.0.1', '::1', 'localhost'}
 REQUEST_TIMEOUT = int(os.getenv('MUSE_STUDIO_REQUEST_TIMEOUT', '120'))
 MAX_IMAGE_BYTES = int(os.getenv('MUSE_STUDIO_MAX_IMAGE_BYTES', str(30 * 1024 * 1024)))
+MAX_DOWNLOAD_MB = int(os.getenv('MUSE_STUDIO_MAX_DOWNLOAD_MB', '512'))
+MAX_DOWNLOAD_BYTES = MAX_DOWNLOAD_MB * 1024 * 1024
 MAX_SEEDANCE_TOTAL_IMAGE_BYTES = 11 * 1024 * 1024
 ALLOWED_IMAGE_MIME = {'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp'}
 

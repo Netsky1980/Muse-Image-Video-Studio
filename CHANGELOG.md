@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 — V1.7-B security hardening (1–4)
+
+- Bridge authentication: `MUSE_STUDIO_AUTH_TOKEN` enables Bearer token auth on all endpoints; binding a non-loopback `MUSE_STUDIO_HOST` without a token now fails fast. Plugin adds `authToken` config and sends the header automatically.
+- Download safety: `http_client.request_bytes` streams responses with a configurable cap (`MUSE_STUDIO_MAX_DOWNLOAD_MB`, default 512 MiB) and checks `Content-Length` up front.
+- Error hygiene: unexpected server exceptions return a generic 502 message and log the full traceback locally, avoiding local path disclosure.
+- Storage concurrency: `store.py` adds an OS-level file lock (`.store.lock`) alongside the thread lock, preventing lost updates across multiple Bridge processes.
+- Added 8 regression tests (auth, download limits, error hygiene, 3-process concurrent writes); total 48/48 passing. Release artifacts and checksums rebuilt.
+
 ## 2026-12-26 — V1.7-B maintenance
 
 - Unpacked the complete source tree (`bridge/`, `plugin/`, `skills/`, `docs/`, `scripts/`, `tests/`) from the release archive into the repository for direct maintenance.

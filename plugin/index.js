@@ -12,6 +12,7 @@ export const Config = Schema.object({
   requestTimeoutMs: Schema.number().default(30000),
   mediaRoots: Schema.array(Schema.string()).default([]),
   maxUploadMb: Schema.number().default(30),
+  authToken: Schema.string().default(''),
 })
 
 function asJsonText(value) {
@@ -47,6 +48,7 @@ async function resolveAllowedFile(filePath, roots) {
 
 function createClient(config) {
   const baseUrl = String(config.baseUrl || 'http://127.0.0.1:8765').replace(/\/$/, '')
+  const authToken = String(config.authToken || '').trim()
   const timeoutMs = Math.max(1000, Math.min(Number(config.requestTimeoutMs) || 30000, 180000))
 
   async function request(route, options = {}, exec = {}) {
@@ -63,6 +65,7 @@ function createClient(config) {
         signal: controller.signal,
         headers: {
           ...(options.body ? { 'content-type': 'application/json' } : {}),
+          ...(authToken ? { authorization: `Bearer ${authToken}` } : {}),
           ...(options.headers || {}),
         },
       })

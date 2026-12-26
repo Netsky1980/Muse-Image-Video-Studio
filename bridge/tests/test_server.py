@@ -37,9 +37,11 @@ class ServerTests(unittest.TestCase):
         for p in reversed(self.patches):p.stop()
         self.temp.cleanup()
 
-    def call(self,path,method='GET',body=None):
+    def call(self,path,method='GET',body=None,headers=None):
         data=None if body is None else json.dumps(body).encode()
-        req=urllib.request.Request(self.base+path,data=data,method=method,headers={'Content-Type':'application/json'})
+        hdrs={'Content-Type':'application/json'}
+        if headers: hdrs.update(headers)
+        req=urllib.request.Request(self.base+path,data=data,method=method,headers=hdrs)
         with urllib.request.urlopen(req,timeout=3) as r:return r.status,json.loads(r.read().decode())
 
     def test_health_endpoint(self):
@@ -65,6 +67,38 @@ class ServerTests(unittest.TestCase):
             self.assertIn('400',str(exc))
         else:
             self.fail('Expected HTTP 400')
+
+    def test_bearer_token_is_required_when_configured(self):
+        with patch.object(config, 'AUTH_TOKEN', 'secret-token'):
+            for path in ('/api/health', '/api/jobs', '/'):
+                with self.assertRaises(Exception) as ctx:
+                    self.call(path)
+                self.assertIn('401', str(ctx.exception))
+            with self.assertRaises(Exception) as ctx:
+                self.call('/api/health', headers={'Authorization': 'Bearer wrong'})
+            self.assertIn('401', str(ctx.exception))
+            status, result = self.call('/api/health', headers={'Authorization': 'Bearer secret-token'})
+            self.assertEqual(status, 200)
+            self.assertEqual(result['ok'], True)
+
+    def test_non_loopback_bind_requires_auth_token(self):
+        from app import server
+        with patch.object(config, 'HOST', '0.0.0.0'), patch.object(config, 'AUTH_TOKEN', ''):
+            with self.assertRaises(SystemExit):
+                server.main()
+
+    def test_internal_error_does_not_leak_paths(self):
+        import urllib.error
+        with patch('app.server.create_video_job', side_effect=RuntimeError('secret /private/path leaked')):
+            try:
+                self.call('/api/jobs', 'POST', {'provider': 'meta'})
+            except urllib.error.HTTPError as exc:
+                body = exc.read().decode('utf-8')
+                self.assertEqual(exc.code, 502)
+                self.assertNotIn('/private/path', body)
+                self.assertIn('Internal server error', body)
+            else:
+                self.fail('Expected HTTP 502')
 
 if __name__=='__main__':
     unittest.main()

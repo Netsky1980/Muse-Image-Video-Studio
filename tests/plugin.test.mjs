@@ -12,7 +12,8 @@ let tools
 let calls
 let mediaRoot
 
-async function setup() {
+async function setup(extraConfig = {}) {
+  if (tempRoot) await rm(tempRoot, { recursive: true, force: true })
   tempRoot = await mkdtemp(path.join(os.tmpdir(), 'dsh-muse-plugin-test-'))
   const bundleDir = path.join(tempRoot, 'bundle')
   const dshToolsDir = path.join(bundleDir, 'node_modules', '@deepseek-ai', 'dsh-tools')
@@ -35,7 +36,7 @@ async function setup() {
   mediaRoot = path.join(tempRoot, 'media')
   await mkdir(mediaRoot, { recursive: true })
   const ctx = { tools: { register(definition) { tools.set(definition.name, definition) } } }
-  plugin.apply(ctx, { baseUrl: 'http://127.0.0.1:8765', mediaRoots: [mediaRoot], maxUploadMb: 2, requestTimeoutMs: 5000 })
+  plugin.apply(ctx, { baseUrl: 'http://127.0.0.1:8765', mediaRoots: [mediaRoot], maxUploadMb: 2, requestTimeoutMs: 5000, ...extraConfig })
 }
 
 function mockJson(status, value) {
@@ -73,6 +74,18 @@ test('health tool calls the local Bridge health endpoint', async () => {
   const result = await execute('muse_studio_health')
   assert.equal(result.ok, true)
   assert.equal(calls[0], 'http://127.0.0.1:8765/api/health')
+})
+
+test('sends bearer token when authToken is configured', async () => {
+  await setup({ authToken: 'secret-token' })
+  let sentHeaders
+  globalThis.fetch = async (_url, options) => {
+    sentHeaders = options.headers
+    return mockJson(200, { ok: true })
+  }
+  const result = await execute('muse_studio_health')
+  assert.equal(result.ok, true)
+  assert.equal(sentHeaders.authorization, 'Bearer secret-token')
 })
 
 test('image upload reads only allowlisted image file and sends base64 payload', async () => {

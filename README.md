@@ -36,12 +36,12 @@
    ```
 3. 重启对应 DSH Profile，按 [插件安装与使用](docs/插件安装与使用.md) 与 [安装和验收](docs/安装和验收.md) 完成验收。
 
-> Bridge 默认只绑定 `127.0.0.1` 且没有认证层，**请勿暴露到局域网或公网**。详见 [SECURITY.md](SECURITY.md) 与 [安全与代码审计报告](docs/安全与代码审计报告.md)。
+> Bridge 默认只绑定 `127.0.0.1`；若改为非 loopback 地址，必须配置 `MUSE_STUDIO_AUTH_TOKEN`，否则拒绝启动，插件通过 `authToken` 发送 Bearer Token。详见 [SECURITY.md](SECURITY.md) 与 [安全与代码审计报告](docs/安全与代码审计报告.md)。
 
 ## 开发与测试
 
 ```bash
-# 运行全部测试（Node 9 项 + Python 31 项，共 40 项）
+# 运行全部测试（Node 10 项 + Python 38 项，共 48 项）
 bash scripts/test_all.sh
 
 # 单独运行
@@ -69,7 +69,7 @@ CI 在 `ubuntu-latest` 与 `windows-latest` 上执行全量测试、语法检查
 
 ## 验证状态
 
-- 自动化测试：40/40 通过（Windows 与 Linux，Provider 请求使用 Mock）。
+- 自动化测试：48/48 通过（Windows 与 Linux，Provider 请求使用 Mock）。
 - 真实付费生图/视频生成与用户本机 DSH Profile 安装**尚未验证**，需使用账户凭证另行验收。
 - 维护记录见 [CHANGELOG.md](CHANGELOG.md)；安全审计见 [docs/安全与代码审计报告.md](docs/安全与代码审计报告.md)。
 

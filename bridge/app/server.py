@@ -1,9 +1,11 @@
 from __future__ import annotations
 import base64
+import hmac
 import json
 import mimetypes
 import re
 import threading
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -36,6 +38,17 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status: int, value):
         self._send(status, json.dumps(value, ensure_ascii=False).encode('utf-8'))
 
+    def _authorized(self) -> bool:
+        token = config.AUTH_TOKEN
+        if not token:
+            return True
+        header = self.headers.get('Authorization', '')
+        expected = f'Bearer {token}'
+        if hmac.compare_digest(header, expected):
+            return True
+        self._json(401, {'error': 'Unauthorized'})
+        return False
+
     def _body(self):
         length = int(self.headers.get('Content-Length', '0'))
         if length < 0:
@@ -49,6 +62,8 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError('Request body must be valid JSON') from exc
 
     def do_GET(self):
+        if not self._authorized():
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         if path == '/':
@@ -120,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, path.read_bytes(), content_type)
 
     def do_POST(self):
+        if not self._authorized():
+            return
         path = urlparse(self.path).path
         try:
             body = self._body()
@@ -149,14 +166,21 @@ class Handler(BaseHTTPRequestHandler):
         except ValidationError as exc:
             self._json(400, {'error': str(exc)})
             return
-        except Exception as exc:
-            self._json(502, {'error': str(exc)})
+        except Exception:
+            traceback.print_exc()
+            self._json(502, {'error': 'Internal server error; see Bridge logs for details'})
             return
         self._json(404, {'error': 'Not found'})
 
 def main():
+    if config.HOST not in config.LOOPBACK_HOSTS and not config.AUTH_TOKEN:
+        raise SystemExit(
+            'Refusing to bind a non-loopback address without MUSE_STUDIO_AUTH_TOKEN. '
+            'Set MUSE_STUDIO_AUTH_TOKEN to a strong secret before exposing the Bridge.'
+        )
     httpd = ThreadingHTTPServer((config.HOST, config.PORT), Handler)
-    print(f'Muse Image 2 × Muse Video 2 Studio V1.7-B: http://{config.HOST}:{config.PORT}')
+    auth_note = ' (Bearer token authentication enabled)' if config.AUTH_TOKEN else ''
+    print(f'Muse Image 2 × Muse Video 2 Studio V1.7-B: http://{config.HOST}:{config.PORT}{auth_note}')
     print('Press Ctrl+C to stop.')
     try:
         httpd.serve_forever()

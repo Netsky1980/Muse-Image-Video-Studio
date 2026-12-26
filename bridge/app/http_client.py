@@ -6,6 +6,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any
+from . import config
 from .config import REQUEST_TIMEOUT
 
 class ProviderError(RuntimeError):
@@ -38,11 +39,30 @@ def request_json(method: str, url: str, headers: dict[str, str], payload: dict[s
     except json.JSONDecodeError as exc:
         raise ProviderError(f'Provider returned invalid JSON: {exc}') from exc
 
-def request_bytes(method: str, url: str, headers: dict[str, str], timeout: int = REQUEST_TIMEOUT) -> bytes:
+def request_bytes(
+    method: str,
+    url: str,
+    headers: dict[str, str],
+    timeout: int = REQUEST_TIMEOUT,
+    max_bytes: int = config.MAX_DOWNLOAD_BYTES,
+) -> bytes:
     req = urllib.request.Request(url, headers=headers, method=method.upper())
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:
-            return response.read()
+            declared = response.headers.get('Content-Length') if getattr(response, 'headers', None) else None
+            if declared and declared.isdigit() and int(declared) > max_bytes:
+                raise ProviderError(f'Download exceeds {max_bytes // (1024 * 1024)} MiB limit')
+            chunks: list[bytes] = []
+            total = 0
+            while True:
+                chunk = response.read(64 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    raise ProviderError(f'Download exceeds {max_bytes // (1024 * 1024)} MiB limit')
+                chunks.append(chunk)
+            return b''.join(chunks)
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode('utf-8', errors='replace')
         raise ProviderError(f'HTTP {exc.code}: {detail[:2000]}', status=exc.code) from exc
